@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DARKSTORE</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg:#0b0b11;--card:#13131d;--accent:#ff6a00;--accent2:#ff8c33;--gold:#ffc107;--text:#eaeaea;--muted:#6b6b80;--border:#1f1f2e;--success:#00e676;--danger:#ff3d57;--info:#00b0ff}
+*{margin:0;padding:0;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+h1,h2,h3,h4,h5{font-family:'Rajdhani',sans-serif;font-weight:700}
+.btn{padding:10px 20px;border-radius:8px;font-family:'Rajdhani',sans-serif;font-weight:600;font-size:14px;cursor:pointer;border:none;transition:all .2s;display:inline-flex;align-items:center;gap:8px;letter-spacing:.5px}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent2);box-shadow:0 0 20px rgba(255,106,0,.3)}
+.btn-danger{background:rgba(255,61,87,.15);color:var(--danger);border:1px solid rgba(255,61,87,.2)}.btn-danger:hover{background:rgba(255,61,87,.25)}
+.btn-success{background:rgba(0,230,118,.12);color:var(--success);border:1px solid rgba(0,230,118,.2)}.btn-success:hover{background:rgba(0,230,118,.22)}
+.btn-ghost{background:rgba(255,255,255,.05);color:var(--text);border:1px solid var(--border)}.btn-ghost:hover{background:rgba(255,255,255,.1)}
+.btn-lg{padding:14px 32px;font-size:16px;border-radius:10px}
+.input{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:12px 16px;border-radius:8px;font-family:'Space Grotesk',sans-serif;font-size:14px;width:100%;transition:border-color .2s;outline:none}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,106,0,.1)}
+.label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;display:block;font-weight:600}
+.badge{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.5px}
+.badge-pending{background:rgba(255,193,7,.12);color:var(--gold)}
+.badge-approved{background:rgba(0,230,118,.12);color:var(--success)}
+.badge-rejected{background:rgba(255,61,87,.12);color:var(--danger)}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:100;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:16px}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;width:100%;max-width:420px;position:relative;animation:modalIn .3s ease;max-height:90vh;overflow-y:auto}
+@keyframes modalIn{from{transform:scale(.9) translateY(20px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+.toast-container{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:10px;font-size:13px;font-weight:500;animation:slideIn .3s ease;backdrop-filter:blur(10px);display:flex;align-items:center;gap:10px;max-width:360px}
+.toast-success{background:rgba(0,230,118,.15);border:1px solid rgba(0,230,118,.3);color:var(--success)}
+.toast-error{background:rgba(255,61,87,.15);border:1px solid rgba(255,61,87,.3);color:var(--danger)}
+.toast-info{background:rgba(0,176,255,.15);border:1px solid rgba(0,176,255,.3);color:var(--info)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes fadeOut{from{opacity:1}to{opacity:0;transform:translateX(40px)}}
+.step-dot{width:10px;height:10px;border-radius:50%;background:var(--border);transition:all .3s}
+.step-dot.active{background:var(--accent);box-shadow:0 0 8px rgba(255,106,0,.4)}
+.step-dot.done{background:var(--success)}
+.step-page{display:none;animation:stepIn .3s ease}
+.step-page.active{display:block}
+@keyframes stepIn{from{transform:translateX(30px);opacity:0}to{transform:translateX(0);opacity:1}}
+.qr-white{background:#fff;border-radius:14px;padding:16px;display:inline-block}
+.panel-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;transition:all .25s;cursor:pointer;position:relative;overflow:hidden}
+.panel-card:hover{border-color:rgba(255,106,0,.4);transform:translateY(-3px);box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.panel-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),#ff3d57);opacity:0;transition:opacity .25s}
+.panel-card:hover::before{opacity:1}
+.qty-btn{width:40px;height:40px;border-radius:10px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;font-family:'Rajdhani';font-weight:700}
+.qty-btn:hover{border-color:var(--accent);color:var(--accent)}
+.qty-btn:active{transform:scale(.9)}
+.order-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:border-color .2s}
+.order-card:hover{border-color:rgba(255,255,255,.1)}
+.delivery-box{background:rgba(0,230,118,.06);border:2px dashed var(--success);border-radius:10px;padding:14px;text-align:center;animation:delPulse 2s ease infinite}
+@keyframes delPulse{0%,100%{border-color:var(--success);box-shadow:0 0 0 0 rgba(0,230,118,.1)}50%{border-color:rgba(0,230,118,.4);box-shadow:0 0 12px 0 rgba(0,230,118,.08)}}
+.glow{position:absolute;border-radius:50%;filter:blur(100px);opacity:.06;pointer-events:none}
+.tab-btn{padding:10px 20px;cursor:pointer;color:var(--muted);font-family:'Rajdhani';font-weight:600;font-size:15px;border:none;background:none;position:relative;transition:color .2s}
+.tab-btn.active{color:var(--accent)}
+.tab-btn.active::after{content:'';position:absolute;bottom:0;left:20%;right:20%;height:2px;background:var(--accent);border-radius:2px}
+.pulse{animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.refresh-spin{animation:spin 1s linear infinite}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@media(max-width:640px){.panels-grid{grid-template-columns:1fr !important}.modal{padding:20px;margin:8px}}
+</style>
+</head>
+<body>
+
+<div class="toast-container" id="toastC"></div>
+
+<!-- ===== AUTH SCREEN ===== -->
+<div id="authScreen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;position:relative">
+  <div class="glow" style="width:400px;height:400px;background:var(--accent);top:-100px;left:-100px"></div>
+  <div class="glow" style="width:300px;height:300px;background:#ff3d57;bottom:-80px;right:-60px"></div>
+  <div style="width:100%;max-width:380px;position:relative;z-index:1">
+    <div style="text-align:center;margin-bottom:32px">
+      <div id="authLogo" style="width:56px;height:56px;background:linear-gradient(135deg,var(--accent),#ff3d57);border-radius:16px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;font-family:'Rajdhani';color:#fff">OG</div>
+      <h2 id="authTitle" style="font-size:22px;letter-spacing:2px">DARKSTORE</h2>
+      <p style="color:var(--muted);font-size:13px;margin-top:4px">Create account to continue</p>
+    </div>
+    <div style="display:flex;justify-content:center;gap:10px;margin-bottom:28px">
+      <div class="step-dot active" id="dot0"></div>
+      <div class="step-dot" id="dot1"></div>
+      <div class="step-dot" id="dot2"></div>
+    </div>
+    <div class="step-page active" id="step0">
+      <label class="label">Username</label>
+      <input class="input" id="regUser" placeholder="Enter username" style="margin-bottom:16px" onkeydown="if(event.key==='Enter')nextStep()">
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:13px" onclick="nextStep()">Next <i class="fas fa-arrow-right"></i></button>
+    </div>
+    <div class="step-page" id="step1">
+      <label class="label">Email</label>
+      <input class="input" id="regEmail" type="email" placeholder="Enter your email" style="margin-bottom:16px" onkeydown="if(event.key==='Enter')nextStep()">
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-ghost" style="flex:1;justify-content:center;padding:13px" onclick="prevStep()"><i class="fas fa-arrow-left"></i> Back</button>
+        <button class="btn btn-primary" style="flex:2;justify-content:center;padding:13px" onclick="nextStep()">Next <i class="fas fa-arrow-right"></i></button>
+      </div>
+    </div>
+    <div class="step-page" id="step2">
+      <label class="label">Password</label>
+      <input class="input" id="regPass" type="password" placeholder="Create password (min 6 chars)" style="margin-bottom:16px" onkeydown="if(event.key==='Enter')doSignup()">
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-ghost" style="flex:1;justify-content:center;padding:13px" onclick="prevStep()"><i class="fas fa-arrow-left"></i> Back</button>
+        <button class="btn btn-primary" style="flex:2;justify-content:center;padding:13px" onclick="doSignup()"><i class="fas fa-user-plus"></i> Sign Up</button>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:24px">
+      <span style="color:var(--muted);font-size:13px">Already have an account? </span>
+      <span style="color:var(--accent);font-size:13px;cursor:pointer;font-weight:600" onclick="showLogin()">Login</span>
+    </div>
+    <div id="loginForm" style="display:none;margin-top:20px">
+      <div style="height:1px;background:var(--border);margin-bottom:20px"></div>
+      <label class="label">Email</label>
+      <input class="input" id="logEmail" type="email" placeholder="Your email" style="margin-bottom:12px">
+      <label class="label">Password</label>
+      <input class="input" id="logPass" type="password" placeholder="Your password" style="margin-bottom:16px" onkeydown="if(event.key==='Enter')doLogin()">
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:13px" onclick="doLogin()"><i class="fas fa-right-to-bracket"></i> Login</button>
+      <div style="text-align:center;margin-top:14px">
+        <span style="color:var(--muted);font-size:13px">Don't have account? </span>
+        <span style="color:var(--accent);font-size:13px;cursor:pointer;font-weight:600" onclick="showSignup()">Sign Up</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="mainApp" style="display:none">
+  <header style="position:sticky;top:0;z-index:50;background:rgba(11,11,17,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:14px 20px">
+    <div style="max-width:900px;margin:0 auto;display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div id="hdrLogo" style="width:32px;height:32px;background:linear-gradient(135deg,var(--accent),#ff3d57);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;font-family:'Rajdhani';color:#fff">OG</div>
+        <span id="hdrName" style="font-family:'Rajdhani';font-weight:700;font-size:16px;letter-spacing:1px">OGSTORE.EXE</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <span style="font-size:13px;color:var(--muted)"><i class="fas fa-user" style="margin-right:4px"></i><span id="hdrUser">User</span></span>
+        <button onclick="doLogout()" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:14px" title="Logout"><i class="fas fa-right-from-bracket"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <div style="max-width:900px;margin:0 auto;border-bottom:1px solid var(--border);padding:0 20px;display:flex;gap:4px">
+    <button class="tab-btn active" id="tabShop" onclick="switchTab('shop')"><i class="fas fa-store" style="margin-right:6px"></i>Shop</button>
+    <button class="tab-btn" id="tabOrders" onclick="switchTab('orders')"><i class="fas fa-receipt" style="margin-right:6px"></i>My Orders</button>
+  </div>
+
+  <div id="shopSec" style="max-width:900px;margin:0 auto;padding:24px 20px">
+    <div style="margin-bottom:20px">
+      <h2 style="font-size:22px;margin-bottom:4px">Our Products</h2>
+      <p style="color:var(--muted);font-size:13px">Select a product to purchase</p>
+    </div>
+    <div id="panelsGrid" class="panels-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px"></div>
+  </div>
+
+  <div id="ordersSec" style="max-width:900px;margin:0 auto;padding:24px 20px;display:none">
+    <div style="margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div>
+        <h2 style="font-size:22px;margin-bottom:4px">My Orders</h2>
+        <p style="color:var(--muted);font-size:13px">Your purchase history</p>
+      </div>
+      <button class="btn btn-ghost" id="refreshBtn" onclick="fetchOrders()"><i class="fas fa-rotate" id="refreshIcon"></i> Refresh</button>
+    </div>
+    <div id="ordersList"></div>
+  </div>
+</div>
+
+<!-- ===== BUY MODAL ===== -->
+<div class="modal-overlay" id="buyModal">
+  <div class="modal">
+    <button onclick="closeBuy()" style="position:absolute;top:14px;right:14px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px"><i class="fas fa-times"></i></button>
+    <div id="buyContent"></div>
+  </div>
+</div>
+
+<!-- ===== PAYMENT MODAL ===== -->
+<div class="modal-overlay" id="payModal">
+  <div class="modal" style="max-width:400px">
+    <button onclick="closePay()" style="position:absolute;top:14px;right:14px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px"><i class="fas fa-times"></i></button>
+    <div id="payContent"></div>
+  </div>
+</div>
+
+<script>
+/* ====== FIREBASE CONFIG - APNI CONFIG YAHAN DALO ====== */
+const firebaseConfig = {
+  apiKey: "AIzaSyDLefs-iAfG8gTnjB9skjCtzxdiCZFISvk",
+  authDomain: "guild-glory-f7ca2.firebaseapp.com",
+  projectId: "guild-glory-f7ca2",
+  storageBucket: "guild-glory-f7ca2.firebasestorage.app",
+  messagingSenderId: "598068601644",
+  appId: "1:598068601644:web:d6c2b48ccda64367644289"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+/* ====== STATE ====== */
+let currentUser = null;
+let settings = {};
+let panels = [];
+let orders = [];
+let selectedPanel = null;
+let buyQty = 1;
+let pollingTimer = null;
+
+/* ====== HELPERS ====== */
+function toast(m, t='success') {
+  const c = document.getElementById('toastC'), e = document.createElement('div');
+  const ic = {success:'fa-check-circle',error:'fa-times-circle',info:'fa-info-circle'};
+  e.className = `toast toast-${t}`; e.innerHTML = `<i class="fas ${ic[t]}"></i><span>${m}</span>`;
+  c.appendChild(e); setTimeout(() => { e.style.animation='fadeOut .3s ease forwards'; setTimeout(()=>e.remove(),300); }, 3000);
+}
+function getInitials(name) { return name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase(); }
+function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2,6); }
+
+/* ====== AUTH ====== */
+let authStep = 0;
+function nextStep() {
+  if (authStep === 0) {
+    const u = document.getElementById('regUser').value.trim();
+    if (!u || u.length < 3) return toast('Username kam se kam 3 characters daalo!','error');
+    authStep = 1; updateStepUI();
+  } else if (authStep === 1) {
+    const e = document.getElementById('regEmail').value.trim();
+    if (!e || !e.includes('@')) return toast('Valid email daalo!','error');
+    authStep = 2; updateStepUI();
+  }
+}
+function prevStep() { if (authStep > 0) { authStep--; updateStepUI(); } }
+function updateStepUI() {
+  for (let i=0;i<3;i++) {
+    document.getElementById('step'+i).classList.toggle('active', i===authStep);
+    const dot = document.getElementById('dot'+i);
+    dot.classList.remove('active','done');
+    if (i < authStep) dot.classList.add('done');
+    else if (i === authStep) dot.classList.add('active');
+  }
+}
+async function doSignup() {
+  const username = document.getElementById('regUser').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pass = document.getElementById('regPass').value;
+  if (!username || username.length < 3) return toast('Username kam se kam 3 characters!','error');
+  if (!email || !email.includes('@')) return toast('Valid email daalo!','error');
+  if (!pass || pass.length < 6) return toast('Password kam se kam 6 characters!','error');
+  try {
+    const snap = await db.collection('users').where('email','==',email).get();
+    if (!snap.empty) return toast('Ye email already registered hai! Login karo.','error');
+    const id = genId();
+    await db.collection('users').doc(id).set({ username, email, password: pass, createdAt: new Date().toISOString() });
+    localStorage.setItem('og_uid', id);
+    currentUser = { id, username, email };
+    enterApp();
+    toast('Account created successfully!');
+  } catch(e) { toast('Error: '+e.message,'error'); }
+}
+function showLogin() { document.getElementById('loginForm').style.display='block'; }
+function showSignup() { document.getElementById('loginForm').style.display='none'; }
+async function doLogin() {
+  const email = document.getElementById('logEmail').value.trim();
+  const pass = document.getElementById('logPass').value;
+  if (!email || !pass) return toast('Email aur password daalo!','error');
+  try {
+    const snap = await db.collection('users').where('email','==',email).where('password','==',pass).get();
+    if (snap.empty) return toast('Galat email ya password!','error');
+    const doc = snap.docs[0];
+    localStorage.setItem('og_uid', doc.id);
+    currentUser = { id: doc.id, ...doc.data() };
+    enterApp();
+    toast('Welcome back, '+currentUser.username+'!');
+  } catch(e) { toast('Error: '+e.message,'error'); }
+}
+function doLogout() {
+  stopPolling();
+  localStorage.removeItem('og_uid');
+  currentUser = null;
+  document.getElementById('mainApp').style.display='none';
+  document.getElementById('authScreen').style.display='flex';
+}
+
+/* ====== ENTER APP ====== */
+async function enterApp() {
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('mainApp').style.display='block';
+  document.getElementById('hdrUser').textContent = currentUser.username;
+  await loadSettings();
+  await loadPanels();
+  fetchOrders();
+  startPolling();
+}
+
+/* ====== LOAD SETTINGS ====== */
+async function loadSettings() {
+  try {
+    const doc = await db.collection('settings').doc('main').get();
+    if (doc.exists) {
+      settings = doc.data();
+    } else {
+      settings = { storeName:'OGSTORE.EXE', pricePerCredit:50, currency:'₹', upiId:'', upiName:'', payInst:'Pay karo phir UTR number daalo' };
+      await db.collection('settings').doc('main').set(settings);
+    }
+  } catch(e) { console.error('Settings load error:', e); }
+  const ini = getInitials(settings.storeName || 'OG');
+  document.getElementById('hdrLogo').textContent = ini;
+  document.getElementById('hdrName').textContent = (settings.storeName||'OGSTORE.EXE').toUpperCase();
+  document.getElementById('authLogo').textContent = ini;
+  document.getElementById('authTitle').textContent = (settings.storeName||'OGSTORE.EXE').toUpperCase();
+  document.title = settings.storeName || 'OGSTORE.EXE';
+}
+
+/* ====== PANELS ====== */
+async function loadPanels() {
+  try {
+    const snap = await db.collection('panels').where('active','==',true).get();
+    panels = snap.docs.map(d => ({id:d.id,...d.data()}));
+    if (!panels.length) {
+      const defaults = [
+        {name:'FF Glory Credit',description:'Free Fire Guild Glory Credits - Instant Delivery',deliveryLabel:'Coupon Code',active:true,createdAt:new Date().toISOString()},
+        {name:'HG Cheats (Non Root)',description:'Hack Game Cheats - No Root Required',deliveryLabel:'Panel Key',active:true,createdAt:new Date().toISOString()},
+        {name:'Prime Hook (Non Root)',description:'Prime Hook - No Root Required',deliveryLabel:'Panel Key',active:true,createdAt:new Date().toISOString()}
+      ];
+      const batch = db.batch();
+      defaults.forEach(p => { const ref = db.collection('panels').doc(); batch.set(ref, p); });
+      await batch.commit();
+      const snap2 = await db.collection('panels').where('active','==',true).get();
+      panels = snap2.docs.map(d => ({id:d.id,...d.data()}));
+    }
+    renderPanels();
+  } catch(e) { console.error('Panels load error:', e); toast('Panels load nahi ho paye','error'); }
+}
+async function getAvailableCount(panelId) {
+  try {
+    const snap = await db.collection('coupons').where('panelId','==',panelId).where('status','==','available').get();
+    return snap.size;
+  } catch { return 0; }
+}
+async function renderPanels() {
+  const grid = document.getElementById('panelsGrid');
+  if (!panels.length) { grid.innerHTML='<p style="color:var(--muted);text-align:center;grid-column:1/-1;padding:40px">Koi product available nahi hai</p>'; return; }
+  grid.innerHTML = '';
+  for (const p of panels) {
+    const avail = await getAvailableCount(p.id);
+    const card = document.createElement('div');
+    card.className = 'panel-card';
+    card.onclick = () => openBuy(p);
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <div style="width:40px;height:40px;background:rgba(255,106,0,.12);border-radius:10px;display:flex;align-items:center;justify-content:center"><i class="fas fa-gamepad" style="color:var(--accent)"></i></div>
+        <div style="flex:1"><div style="font-family:'Rajdhani';font-weight:700;font-size:16px">${p.name}</div><div style="font-size:11px;color:var(--muted)">${p.deliveryLabel||'Coupon Code'}</div></div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.5">${p.description||''}</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--border)">
+        <div><span style="font-family:'Rajdhani';font-size:22px;font-weight:700;color:var(--gold)">${settings.currency||'₹'}${settings.pricePerCredit||50}</span><span style="font-size:11px;color:var(--muted);margin-left:3px">/credit</span></div>
+        <div style="font-size:12px;color:var(--success)"><i class="fas fa-box" style="margin-right:4px"></i>${avail} left</div>
+      </div>
+    `;
+    grid.appendChild(card);
+  }
+}
+
+/* ====== BUY MODAL ====== */
+function openBuy(panel) {
+  selectedPanel = panel; buyQty = 1;
+  updateBuyModal();
+  document.getElementById('buyModal').classList.add('show');
+}
+function updateBuyModal() {
+  const p = selectedPanel, price = (settings.pricePerCredit||50)*buyQty, cur = settings.currency||'₹';
+  document.getElementById('buyContent').innerHTML = `
+    <h3 style="font-size:20px;margin-bottom:4px">${p.name}</h3>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:20px">${p.description||''}</p>
+    <div style="background:var(--bg);border-radius:10px;padding:16px;margin-bottom:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <span style="font-size:13px;color:var(--muted)">Price per credit</span>
+        <span style="font-weight:600">${cur}${settings.pricePerCredit||50}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <span style="font-size:13px;color:var(--muted)">Quantity</span>
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="qty-btn" onclick="changeQty(-1)">-</button>
+          <span style="font-family:'Rajdhani';font-size:24px;font-weight:700;min-width:36px;text-align:center">${buyQty}</span>
+          <button class="qty-btn" onclick="changeQty(1)">+</button>
+        </div>
+      </div>
+      <div style="height:1px;background:var(--border);margin-bottom:12px"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:14px;font-weight:600">Total</span>
+        <span style="font-family:'Rajdhani';font-size:28px;font-weight:700;color:var(--gold)">${cur}${price}</span>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:14px;font-size:15px" onclick="openPay()"><i class="fas fa-shopping-cart"></i> Buy Now</button>
+    <button class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:8px" onclick="closeBuy()">Cancel</button>
+  `;
+}
+function changeQty(d) { buyQty = Math.max(1, Math.min(100, buyQty+d)); updateBuyModal(); }
+function closeBuy() { document.getElementById('buyModal').classList.remove('show'); }
+
+/* ====== PAYMENT MODAL ====== */
+let qrInst = null;
+function openPay() {
+  closeBuy();
+  const amount = (settings.pricePerCredit||50)*buyQty, cur = settings.currency||'₹';
+  if (!settings.upiId) { toast('Admin ne UPI ID set nahi kiya!','error'); return; }
+  const mc = document.getElementById('payContent');
+  mc.innerHTML = `
+    <h3 style="font-size:20px;margin-bottom:4px;text-align:center">Complete Payment</h3>
+    <p style="font-size:12px;color:var(--muted);text-align:center;margin-bottom:20px">QR scan karo aur pay karo</p>
+    <div style="text-align:center;margin-bottom:16px"><div class="qr-white" id="qrBox"></div></div>
+    <div style="text-align:center;margin-bottom:6px">
+      <span style="font-family:'Rajdhani';font-size:30px;font-weight:700;color:var(--gold)">${cur}${amount}</span>
+    </div>
+    <div style="text-align:center;margin-bottom:4px">
+      <span style="font-size:12px;color:var(--muted)">UPI: </span>
+      <span style="font-size:13px;font-weight:600">${settings.upiId}</span>
+      <button onclick="navigator.clipboard.writeText('${settings.upiId}');toast('UPI copied!')" style="background:none;border:none;color:var(--accent);cursor:pointer;font-size:11px;margin-left:4px"><i class="fas fa-copy"></i></button>
+    </div>
+    ${settings.upiName?`<div style="text-align:center;font-size:11px;color:var(--muted);margin-bottom:16px">To: ${settings.upiName}</div>`:'<div style="margin-bottom:16px"></div>'}
+    <p style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:16px">${settings.payInst||''}</p>
+    <label class="label">UTR Number (Transaction ID)</label>
+    <input class="input" id="utrInput" placeholder="Enter UTR number" style="margin-bottom:14px" onkeydown="if(event.key==='Enter')submitPayment()">
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:14px;font-size:15px" onclick="submitPayment()"><i class="fas fa-paper-plane"></i> Submit Payment</button>
+    <button class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:8px" onclick="closePay()">Cancel</button>
+  `;
+  document.getElementById('payModal').classList.add('show');
+  setTimeout(()=>{
+    const box = document.getElementById('qrBox');
+    if(!box) return;
+    const url = `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent(settings.upiName||settings.storeName)}&am=${amount}&cu=INR&tn=${encodeURIComponent(selectedPanel.name+' x'+buyQty)}`;
+    try {
+      qrInst = new QRCode(box, {text:url,width:180,height:180,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+    } catch(e) { box.innerHTML = '<p style="color:#333;font-size:12px;padding:20px">QR generate error</p>'; }
+  },150);
+}
+async function submitPayment() {
+  const utr = document.getElementById('utrInput').value.trim();
+  if (!utr) return toast('UTR number daalo!','error');
+  const amount = (settings.pricePerCredit||50)*buyQty;
+  const order = {
+    userId: currentUser.id,
+    username: currentUser.username,
+    email: currentUser.email,
+    panelId: selectedPanel.id,
+    panelName: selectedPanel.name,
+    deliveryLabel: selectedPanel.deliveryLabel || 'Coupon Code',
+    quantity: buyQty,
+    amount: amount,
+    currency: settings.currency || '₹',
+    utr: utr,
+    status: 'pending',
+    deliveryCode: '',
+    createdAt: new Date().toISOString()
+  };
+  try {
+    await db.collection('orders').doc(genId()).set(order);
+    closePay();
+    toast('Payment submitted! Admin approve karega.');
+    switchTab('orders');
+    fetchOrders();
+  } catch(e) { toast('Error: '+e.message,'error'); }
+}
+function closePay() { document.getElementById('payModal').classList.remove('show'); qrInst=null; }
+
+/* ====== ORDERS - POLLING (FIXED) ====== */
+/* onSnapshot me composite index issue tha, ab polling use kar rahe hain
+   jo 100% reliable hai aur koi index error nahi aayega */
+
+async function fetchOrders() {
+  const icon = document.getElementById('refreshIcon');
+  if (icon) icon.classList.add('refresh-spin');
+
+  try {
+    // Simple query - sirf userId se filter, koi orderBy nahi
+    const snap = await db.collection('orders').where('userId', '==', currentUser.id).get();
+    orders = snap.docs.map(d => ({id: d.id, ...d.data()}));
+    // Client-side sorting (newest first)
+    orders.sort((a, b) => {
+      const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return tb - ta;
+    });
+    renderOrders();
+  } catch(e) {
+    console.error('Orders fetch error:', e);
+    toast('Orders load nahi ho paye, refresh karo','error');
+  }
+
+  setTimeout(() => { if (icon) icon.classList.remove('refresh-spin'); }, 500);
+}
+
+function startPolling() {
+  stopPolling();
+  // Har 4 second me orders check karo - admin ne approve kiya toh turant dikhega
+  pollingTimer = setInterval(() => {
+    if (currentUser) fetchOrders();
+  }, 4000);
+}
+
+function stopPolling() {
+  if (pollingTimer) {
+    clearInterval(pollingTimer);
+    pollingTimer = null;
+  }
+}
+
+function renderOrders() {
+  const el = document.getElementById('ordersList');
+  if (!orders.length) {
+    el.innerHTML = `<div style="text-align:center;padding:60px 20px"><i class="fas fa-box-open" style="font-size:40px;color:var(--border);margin-bottom:14px;display:block"></i><p style="color:var(--muted);font-size:14px">Abhi koi order nahi hai</p><button class="btn btn-primary" style="margin-top:16px" onclick="switchTab('shop')"><i class="fas fa-store"></i> Shop Pe Jao</button></div>`;
+    return;
+  }
+  el.innerHTML = orders.map(o => {
+    const date = o.createdAt ? new Date(o.createdAt).toLocaleString('hi-IN') : '-';
+    const isPending = o.status === 'pending';
+    const isApproved = o.status === 'approved';
+    const isRejected = o.status === 'rejected';
+    const hasCode = o.deliveryCode && o.deliveryCode.trim() !== '';
+
+    return `
+      <div class="order-card" style="margin-bottom:12px">
+        <div style="padding:16px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+          <div style="width:42px;height:42px;background:rgba(255,106,0,.1);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="fas fa-gamepad" style="color:var(--accent)"></i></div>
+          <div style="flex:1;min-width:140px">
+            <div style="font-family:'Rajdhani';font-weight:700;font-size:16px">${o.panelName || 'Product'}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px">${o.quantity} x ${o.currency||'₹'}${Math.round(o.amount/o.quantity)} | ${date}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-family:'Rajdhani';font-size:20px;font-weight:700;color:var(--gold)">${o.currency||'₹'}${o.amount}</div>
+            <span class="badge ${isPending?'badge-pending':isApproved?'badge-approved':'badge-rejected'}" style="margin-top:4px;display:inline-block">${isPending?'<i class="fas fa-clock pulse" style="margin-right:3px"></i>Pending':isApproved?'<i class="fas fa-check-circle" style="margin-right:3px"></i>Approved':'<i class="fas fa-times-circle" style="margin-right:3px"></i>Rejected'}</span>
+          </div>
+        </div>
+        ${isPending ? `
+          <div style="padding:0 20px 16px">
+            <div style="background:rgba(255,193,7,.06);border:1px solid rgba(255,193,7,.15);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:8px;color:var(--gold);font-size:12px">
+              <i class="fas fa-hourglass-half pulse"></i>
+              <span>Admin approve karne ka wait karo... UTR: <strong>${o.utr}</strong></span>
+            </div>
+          </div>
+        ` : ''}
+        ${isApproved && hasCode ? `
+          <div style="padding:0 20px 16px">
+            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">
+              <i class="fas fa-key" style="margin-right:4px"></i>${o.deliveryLabel || 'Coupon Code'} Delivered
+            </div>
+            <div class="delivery-box" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+              <span style="font-family:'Courier New',monospace;font-size:16px;font-weight:700;color:var(--success);letter-spacing:1px;word-break:break-all;text-align:left">${o.deliveryCode}</span>
+              <button onclick="copyCode('${o.deliveryCode.replace(/'/g, "\\'")}')" class="btn btn-success" style="padding:8px 14px;font-size:12px;flex-shrink:0"><i class="fas fa-copy"></i> Copy</button>
+            </div>
+          </div>
+        ` : ''}
+        ${isApproved && !hasCode ? `
+          <div style="padding:0 20px 16px">
+            <div style="background:rgba(0,176,255,.06);border:1px solid rgba(0,176,255,.15);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:8px;color:var(--info);font-size:12px">
+              <i class="fas fa-info-circle"></i>
+              <span>Approved - Code abhi bhi send nahi hua, thodi der ruko ya refresh karo</span>
+            </div>
+          </div>
+        ` : ''}
+        ${isRejected ? `
+          <div style="padding:0 20px 16px">
+            <div style="background:rgba(255,61,87,.06);border:1px solid rgba(255,61,87,.15);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:8px;color:var(--danger);font-size:12px">
+              <i class="fas fa-times-circle"></i>
+              <span>Order rejected by admin. Contact support for help.</span>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function copyCode(code) {
+  navigator.clipboard.writeText(code).then(() => {
+    toast('Code copied!');
+  }).catch(() => {
+    // Fallback for older browsers
+    const ta = document.createElement('textarea');
+    ta.value = code;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    toast('Code copied!');
+  });
+}
+
+/* ====== TABS ====== */
+function switchTab(tab) {
+  document.getElementById('tabShop').classList.toggle('active', tab==='shop');
+  document.getElementById('tabOrders').classList.toggle('active', tab==='orders');
+  document.getElementById('shopSec').style.display = tab==='shop' ? 'block' : 'none';
+  document.getElementById('ordersSec').style.display = tab==='orders' ? 'block' : 'none';
+  if (tab==='orders') fetchOrders();
+}
+
+/* ====== INIT ====== */
+(async function init() {
+  const uid = localStorage.getItem('og_uid');
+  if (uid) {
+    try {
+      const doc = await db.collection('users').doc(uid).get();
+      if (doc.exists) {
+        currentUser = { id: uid, ...doc.data() };
+        enterApp(); return;
+      }
+    } catch(e) { console.error('Auto login error:', e); }
+    localStorage.removeItem('og_uid');
+  }
+})();
+</script>
+</body>
+</html>
